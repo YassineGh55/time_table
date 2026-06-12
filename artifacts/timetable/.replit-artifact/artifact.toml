@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "My Time Planner"
+version = "1.0.0"
+id = "artifacts/timetable"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23989
+
+[services.development]
+run = "pnpm --filter @workspace/timetable run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/timetable", "run", "build" ]
+publicDir = "artifacts/timetable/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23989"
+BASE_PATH = "/"

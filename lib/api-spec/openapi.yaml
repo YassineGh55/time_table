@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: My Time Planner API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: schedules
+    description: Daily schedule operations
+  - name: templates
+    description: Suggested plan templates
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +26,415 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /schedules:
+    get:
+      operationId: listSchedules
+      tags: [schedules]
+      summary: List all saved schedules
+      responses:
+        "200":
+          description: List of schedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Schedule"
+    post:
+      operationId: createSchedule
+      tags: [schedules]
+      summary: Create a new schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleInput"
+      responses:
+        "201":
+          description: Created schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+
+  /schedules/{id}:
+    get:
+      operationId: getSchedule
+      tags: [schedules]
+      summary: Get a schedule by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Schedule found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateSchedule
+      tags: [schedules]
+      summary: Update a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleUpdate"
+      responses:
+        "200":
+          description: Updated schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+    delete:
+      operationId: deleteSchedule
+      tags: [schedules]
+      summary: Delete a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /schedules/{id}/blocks:
+    post:
+      operationId: addTimeBlock
+      tags: [schedules]
+      summary: Add a time block to a schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeBlockInput"
+      responses:
+        "201":
+          description: Created time block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeBlock"
+
+  /schedules/{id}/blocks/{blockId}:
+    patch:
+      operationId: updateTimeBlock
+      tags: [schedules]
+      summary: Update a time block
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: blockId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeBlockUpdate"
+      responses:
+        "200":
+          description: Updated time block
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeBlock"
+    delete:
+      operationId: deleteTimeBlock
+      tags: [schedules]
+      summary: Delete a time block
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: blockId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /schedules/summary:
+    get:
+      operationId: getScheduleSummary
+      tags: [schedules]
+      summary: Get time allocation summary across all schedules
+      responses:
+        "200":
+          description: Summary of time allocation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSummary"
+
+  /templates:
+    get:
+      operationId: listTemplates
+      tags: [templates]
+      summary: List all suggested plan templates
+      responses:
+        "200":
+          description: List of templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Template"
+
+  /templates/{id}:
+    get:
+      operationId: getTemplate
+      tags: [templates]
+      summary: Get a template by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Template found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Template"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /templates/{id}/apply:
+    post:
+      operationId: applyTemplate
+      tags: [templates]
+      summary: Apply a template to create a new schedule
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyTemplateInput"
+      responses:
+        "201":
+          description: New schedule created from template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Schedule"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    TimeBlock:
+      type: object
+      required: [id, scheduleId, category, label, startTime, endTime, color]
+      properties:
+        id:
+          type: integer
+        scheduleId:
+          type: integer
+        category:
+          type: string
+          enum: [self, work, others]
+        label:
+          type: string
+        startTime:
+          type: string
+          description: "HH:MM format"
+        endTime:
+          type: string
+          description: "HH:MM format"
+        color:
+          type: string
+        note:
+          type: ["string", "null"]
+
+    TimeBlockInput:
+      type: object
+      required: [category, label, startTime, endTime, color]
+      properties:
+        category:
+          type: string
+          enum: [self, work, others]
+        label:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        color:
+          type: string
+        note:
+          type: ["string", "null"]
+
+    TimeBlockUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [self, work, others]
+        label:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        color:
+          type: string
+        note:
+          type: ["string", "null"]
+
+    Schedule:
+      type: object
+      required: [id, name, date, blocks, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: string
+          description: "YYYY-MM-DD format"
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeBlock"
+        createdAt:
+          type: string
+
+    ScheduleInput:
+      type: object
+      required: [name, date]
+      properties:
+        name:
+          type: string
+        date:
+          type: string
+
+    ScheduleUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        date:
+          type: string
+
+    ScheduleSummary:
+      type: object
+      required: [totalSelfMinutes, totalWorkMinutes, totalOthersMinutes, scheduleCount]
+      properties:
+        totalSelfMinutes:
+          type: integer
+        totalWorkMinutes:
+          type: integer
+        totalOthersMinutes:
+          type: integer
+        scheduleCount:
+          type: integer
+
+    Template:
+      type: object
+      required: [id, name, description, lifestyle, blocks]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        lifestyle:
+          type: string
+          enum: [balanced, deep-work, social, self-care, student]
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateBlock"
+
+    TemplateBlock:
+      type: object
+      required: [category, label, startTime, endTime, color]
+      properties:
+        category:
+          type: string
+          enum: [self, work, others]
+        label:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        color:
+          type: string
+        note:
+          type: ["string", "null"]
+
+    ApplyTemplateInput:
+      type: object
+      required: [name, date]
+      properties:
+        name:
+          type: string
+        date:
+          type: string
